@@ -449,6 +449,10 @@ if (nrow(mk_ili) >= 3 && sum(mk_ili$ili_n) > 0) {
 mk_ili_sf <- mk %>%
   left_join(mk_ili, by = c("MNIMI" = "mk_home"))
 
+# One colour per map bin (<0.5, 0.5-1, 1-2, 2-3, 3-5, >5%): blues at or below
+# the usual summer level, yellow to dark red above it.
+ili_map_colors <- c("#74ADD1", "#C6E2F0", "#FEE090", "#FDAE61", "#F46D43", "#B2182B")
+
 geo_p <- ggplot(mk_ili_sf) +
   geom_sf(aes(fill = rate), color = "white") +
   coord_sf() +

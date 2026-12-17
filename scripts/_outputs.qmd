@@ -118,10 +118,14 @@ ili_age_p +
 ```{r}
 #| title: !expr 'sprintf(switch(lang, et = "Uued gripilaadse haiguse (ILI) juhud maakonniti (%d nädalat)", en = "New ILI cases by county (%d weeks)", ru = "Новые случаи гриппоподобного заболевания (ILI) по уездам (%d недель)"), mk_window_weeks)'
 geo_p +
-  scale_fill_fermenter(
-    switch(lang, et = "ILI", en = "ILI", ru = "ILI"),
-    palette = "RdYlBu",
-    direction = -1,
+  binned_scale(
+    aesthetics = "fill",
+    name = "ILI",
+    # Blue up to 1%, warm above it. The summer baseline (~0.8%) falls in the
+    # upper blue bin. RdYlBu turned warm only at 2%, so a country at 1-2%,
+    # above baseline for weeks, was drawn in a reassuring light blue.
+    palette = \(x) ili_map_colors,
+    guide = "coloursteps",
     # Fixed bins rather than n.breaks, matching the age panel. Auto-scaling
     # re-normalises the palette on every weekly build, so a county sitting at
     # 1% could read deep blue one week and pale the next without its rate
@@ -131,13 +135,13 @@ geo_p +
     limits = c(0, 0.10),
     oob = scales::squish,
     labels = scales::percent,
-    na.value = "gray90"
+    na.value = "gray80"
   ) +
-  labs(caption = str_wrap(width = 80, switch(
+  labs(caption = str_wrap(width = 80, sprintf(switch(
     lang,
-    et = "Hinnangud on ühtlustatud Eesti keskmise suunas: vähema osalejate arvuga maakonnad on nihutatud rohkem. Hall: maakonnas pole osalejaid.",
-    en = "Estimates are smoothed toward the national rate: counties with fewer participants are shrunk more. Grey: no participants in county.",
-    ru = "Оценки сглажены в сторону среднего по Эстонии: уезды с меньшим числом участников смещены сильнее. Серый: в уезде нет участников."
-  )))
+    et = "Sinine: suvise baastaseme (%s) lähedal või all. Kollasest punaseni: üle baastaseme. Hinnangud on ühtlustatud Eesti keskmise suunas: vähema osalejate arvuga maakonnad on nihutatud rohkem. Hall: maakonnas pole osalejaid.",
+    en = "Blue: near or below the summer baseline (%s). Yellow to red: above baseline. Estimates are smoothed toward the national rate: counties with fewer participants are shrunk more. Grey: no participants in county.",
+    ru = "Синий: около летнего базового уровня (%s) или ниже. От жёлтого до красного: выше базового уровня. Оценки сглажены в сторону среднего по Эстонии: уезды с меньшим числом участников смещены сильнее. Серый: в уезде нет участников."
+  ), scales::percent(ili_baseline, accuracy = 0.1))))
 ```
 
