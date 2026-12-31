@@ -224,6 +224,23 @@ if (ili_k >= 3) {
   ili_pred <- predict(ili_gam, newdata = ili, type = "link", se.fit = TRUE)
   ili_fit <- as.numeric(ili_pred$fit)
   ili_se <- as.numeric(ili_pred$se.fit)
+  # Refuse to publish a broken fit. The 2026-12-28 build drew the smooth at
+  # 100% for every week (headline "100.0%") while the raw weekly rates sat at
+  # 1-2%; the same commit, data and image fit 1.4% on another machine. For a
+  # binomial logit model with an unpenalised intercept, the fitted number of
+  # cases equals the observed number at convergence, so a ratio away from 1
+  # means the fit is wrong. Stopping fails the render, which skips the deploy
+  # and leaves last week's page up.
+  ili_fitted_cases <- sum(plogis(ili_fit) * ili$total)
+  ili_fit_ok <- isTRUE(ili_gam$converged) &&
+    all(is.finite(ili_fit)) && all(is.finite(ili_se)) &&
+    abs(ili_fitted_cases / sum(ili$ili_n) - 1) < 0.05
+  if (!ili_fit_ok) {
+    stop(sprintf(
+      "ILI smooth failed its sanity check: fitted %.1f cases vs %d observed (converged: %s). Not publishing.",
+      ili_fitted_cases, sum(ili$ili_n), isTRUE(ili_gam$converged)
+    ))
+  }
 } else {
   ili_fit <- qlogis(pmin(pmax(ili$raw_rate, 1e-6), 1 - 1e-6))
   ili_se <- rep(0, nrow(ili))
